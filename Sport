@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0f0f1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Coach Calisthénie</title>
+<style>
+:root{--bg:#0f0f1a;--card:#1b1b2f;--card2:#25254a;--acc:#ff5e3a;--acc2:#ffd23f;--ok:#2ee59d;--txt:#f4f4ff;--mut:#9a9ab8}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:84px;min-height:100vh}
+header{padding:18px 16px 8px;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:20px;font-weight:900;letter-spacing:.5px}
+.lvl{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a1a1a;font-weight:900;border-radius:20px;padding:6px 12px;font-size:13px}
+.bar{height:10px;background:var(--card2);border-radius:8px;margin:6px 16px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0;transition:width .5s}
+.sub{font-size:12px;color:var(--mut);margin:0 16px 10px}
+.card{background:var(--card);border-radius:18px;margin:12px 16px;padding:16px}
+.card h2{font-size:16px;margin-bottom:10px}
+.row{display:flex;gap:10px;align-items:center}
+.stat{flex:1;background:var(--card2);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--acc2)}
+.stat span{font-size:11px;color:var(--mut)}
+.ex{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--card2);margin-bottom:8px}
+.ex.done{opacity:.55;text-decoration:line-through}
+.chk{width:28px;height:28px;border-radius:50%;border:3px solid var(--acc);flex:none;display:flex;align-items:center;justify-content:center;font-weight:900}
+.ex.done .chk{background:var(--ok);border-color:var(--ok);color:#052}
+.ex small{display:block;color:var(--mut);font-size:12px;text-decoration:none}
+button{background:var(--acc);color:#fff;border:0;border-radius:14px;padding:12px 16px;font-weight:800;font-size:15px}
+button.alt{background:var(--card2)}
+input{background:var(--card2);border:0;color:var(--txt);border-radius:12px;padding:12px;font-size:16px;width:100%}
+nav{position:fixed;bottom:0;left:0;right:0;background:#14142a;display:flex;border-top:1px solid #2c2c50}
+nav a{flex:1;text-align:center;padding:12px 4px;font-size:12px;color:var(--mut);font-weight:700}
+nav a.on{color:var(--acc2)}
+.badge{display:inline-block;background:var(--card2);border-radius:12px;padding:6px 10px;margin:4px;font-size:13px}
+.badge.got{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a1a1a;font-weight:800}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header><h1>🔥 COACH</h1><div class="lvl" id="lvl">Niv 1</div></header>
+<div class="bar"><i id="xpbar"></i></div>
+<div class="sub" id="xptxt"></div>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const START_KEY='coach_start';
+const BLOCKS=[
+{n:'Base et surcharge',w:[1,6],reps:'6-12',rest:'2-3 min'},
+{n:'Force',w:[7,12],reps:'3-6',rest:'3 min'},
+{n:'Volume et définition',w:[13,18],reps:'8-15',rest:'60-90 s'},
+{n:'Skills et explosivité',w:[19,24],reps:'5-8',rest:'2 min'},
+{n:'Reconstruction et force 2',w:[25,32],reps:'3-6',rest:'3 min'},
+{n:'Volume 2 et définition',w:[33,40],reps:'8-15',rest:'60-90 s'},
+{n:'Skills avancés et pic de forme',w:[41,52],reps:'4-8',rest:'2 min'}
+];
+const DELOAD=[6,12,18,24,32,40,52];
+const DAYS={
+1:{t:'Pousser A + abdos',ex:['Dips lestés','Pompes déclinées','Pompes diamant','Pompes pike','Extensions triceps','Relevé de jambes suspendu','Gainage']},
+2:{t:'Tirer A + cardio léger',ex:['Tractions lestées','Chin-ups','Rowing inversé','Curl biceps','Footing 20-25 min']},
+3:{t:'Jambes + volley',ex:['Squats bulgares','Squats sautés','Fentes marchées','Hip thrust','Mollets','Volley 10 min']},
+4:{t:'Pousser B + abdos',ex:['Pompes lestées / pseudo planche','Dips prise large','Pompes archer','Élévations latérales','Dips à l\'échec','Rollout','Crunch inversé']},
+5:{t:'Tirer B + gainage',ex:['Tractions prise large','Tractions archer','Tractions prise neutre','Face pull élastique','Curl marteau','Planche','Planche latérale']},
+6:{t:'Volley + endurance',ex:['Volley / match','Sprints 6x20 m','Footing 20-30 min']},
+0:{t:'Repos actif',ex:['Marche 20-30 min','Étirements épaules et hanches']}
+};
+const SKILLS={
+19:'Muscle-up: tractions explosives, transitions',
+25:'Reprise à 70% des charges',
+41:'Skills: muscle-up, front lever, planche tuck'
+};
+const MEALS=[
+['Petit-déjeuner','100 g flocons d\'avoine, 1 banane, 3 œufs'],
+['Déjeuner','150 g riz cru, 150 g poulet, légumes, huile d\'olive'],
+['Avant séance','1 fruit, 2 tranches de pain, beurre de cacahuète'],
+['Après séance','250 g fromage blanc, flocons, banane'],
+['Dîner','120 g pâtes crues, thon ou 2 œufs, légumes'],
+['Option du soir','Fromage blanc ou poignée d\'amandes']
+];
+const BADGES=[
+{id:'b1',t:'Première séance',c:s=>s.done>=1},
+{id:'b2',t:'3 jours de suite',c:s=>s.best>=3},
+{id:'b3',t:'7 jours de suite',c:s=>s.best>=7},
+{id:'b4',t:'30 séances',c:s=>s.done>=30},
+{id:'b5',t:'100 séances',c:s=>s.done>=100},
+{id:'b6',t:'Niveau 5',c:s=>s.lvl>=5},
+{id:'b7',t:'Niveau 10',c:s=>s.lvl>=10},
+{id:'b8',t:'Record battu',c:s=>s.pr>=1}
+];
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const todayStr=()=>new Date().toISOString().slice(0,10);
+let S=JSON.parse(localStorage.getItem('coach_state')||'null')||{start:todayStr(),checks:{},xp:0,days:{},weights:[],prs:{},pr:0};
+const save=()=>localStorage.setItem('coach_state',JSON.stringify(S));
+const daysBetween=(a,b)=>Math.floor((new Date(b)-new Date(a))/864e5);
+const weekNum=()=>Math.min(52,Math.max(1,Math.floor(daysBetween(S.start,todayStr())/7)+1));
+const block=w=>BLOCKS.find(b=>w>=b.w[0]&&w<=b.w[1])||BLOCKS[BLOCKS.length-1];
+const level=()=>Math.floor(S.xp/200)+1;
+function streaks(){const ds=Object.keys(S.days).sort();let best=0,cur=0,prev=null;ds.forEach(d=>{if(prev&&daysBetween(prev,d)===1)cur++;else cur=1;best=Math.max(best,cur);prev=d});const t=todayStr();const live=prev&&(daysBetween(prev,t)<=1)?cur:0;return{best,cur:live}}
+function stats(){return{done:Object.keys(S.days).length,best:streaks().best,lvl:level(),pr:S.pr}}
+let tab='today';
+function header(){const l=level();$('lvl').textContent='Niv '+l;const into=S.xp%200;$('xpbar').style.width=(into/2)+'%';$('xptxt').textContent=S.xp+' XP • encore '+(200-into)+' XP pour le niveau '+(l+1)}
+function toggle(key,xp){const d=todayStr();if(S.checks[key]){delete S.checks[key];S.xp=Math.max(0,S.xp-xp)}else{S.checks[key]=1;S.xp+=xp}const prefix=d+'|';const n=Object.keys(S.checks).filter(k=>k.startsWith(prefix)).length;if(n>=3)S.days[d]=1;else delete S.days[d];save();render()}
+function viewToday(){const w=weekNum(),b=block(w),dow=new Date().getDay(),day=DAYS[dow],d=todayStr();const deload=DELOAD.includes(w);const st=streaks();let h='<div class="card"><h2>Semaine '+w+' / 52 • '+b.n+'</h2><div class="row"><div class="stat"><b>'+st.cur+'</b><span>série de jours</span></div><div class="stat"><b>'+b.reps+'</b><span>répétitions</span></div><div class="stat"><b>'+b.rest+'</b><span>repos</span></div></div>';if(deload)h+='<p class="sub" style="margin:10px 0 0">Semaine de décharge: 2 séries, aucun échec, puis tests.</p>';if(SKILLS[w])h+='<p class="sub" style="margin:10px 0 0">Focus: '+SKILLS[w]+'</p>';h+='</div><div class="card"><h2>Séance du jour: '+day.t+'</h2>';day.ex.forEach((e,i)=>{const k=d+'|ex'+i;h+='<div class="ex '+(S.checks[k]?'done':'')+'" onclick="toggle(\''+k+'\',20)"><div class="chk">'+(S.checks[k]?'✓':'')+'</div><div>'+e+'<small>+20 XP</small></div></div>'});h+='<p class="sub">Valide au moins 3 exercices pour compter la journée dans ta série.</p></div>';h+='<div class="card"><h2>Mini-objectifs du jour</h2>';[['Boire 2,5 L d\'eau','w'],['Dormir 7 h ou plus','s'],['Manger tous les repas','m']].forEach(g=>{const k=d+'|'+g[1];h+='<div class="ex '+(S.checks[k]?'done':'')+'" onclick="toggle(\''+k+'\',10)"><div class="chk">'+(S.checks[k]?'✓':'')+'</div><div>'+g[0]+'<small>+10 XP</small></div></div>'});h+='</div>';return h}
+function viewDiet(){let h='<div class="card"><h2>Journée type (≈ 2 800 kcal, 140 g protéines)</h2>';MEALS.forEach(m=>{h+='<div class="ex"><div><b>'+m[0]+'</b><small>'+m[1]+'</small></div></div>'});h+='</div><div class="card"><h2>Courses de la semaine</h2><p class="sub">30 œufs, 1,5 kg poulet, 1 kg fromage blanc, 4 boîtes de thon, 500 g lentilles, 2 kg riz, 1 kg pâtes, 1 kg flocons d\'avoine, pain complet, pommes de terre, légumes surgelés, carottes, oignons, 7 bananes, 4 pommes, huile d\'olive, beurre de cacahuète, amandes.</p></div>';return h}
+function viewProgress(){const last=S.weights.length?S.weights[S.weights.length-1].v:'—';let h='<div class="card"><h2>Poids</h2><div class="row"><input id="wi" type="number" step="0.1" placeholder="Poids en kg"><button onclick="addW()">OK</button></div><p class="sub" style="margin-top:8px">Dernier poids: '+last+' kg. Objectif: +0,2 à 0,3 kg par semaine.</p>';S.weights.slice(-6).reverse().forEach(x=>{h+='<div class="ex"><div>'+x.d+'<small>'+x.v+' kg</small></div></div>'});h+='</div><div class="card"><h2>Records</h2>';['Tractions max','Dips max','Pompes max','Traction lestée (kg x 5)','Dips lestés (kg x 5)'].forEach((n,i)=>{h+='<div class="ex"><div style="flex:1">'+n+'<small>Actuel: '+(S.prs[i]||'—')+'</small></div><input style="width:80px" type="number" id="pr'+i+'"><button onclick="addPR('+i+')">OK</button></div>'});h+='</div>';return h}
+function addW(){const v=parseFloat($('wi').value);if(!v)return;S.weights.push({d:todayStr(),v:v});S.xp+=15;save();render()}
+function addPR(i){const v=parseFloat($('pr'+i).value);if(!v)return;if(!S.prs[i]||v>S.prs[i]){if(S.prs[i])S.pr++;S.prs[i]=v;S.xp+=100}save();render()}
+function viewBadges(){const s=stats();let h='<div class="card"><h2>Badges</h2>';BADGES.forEach(b=>{h+='<span class="badge '+(b.c(s)?'got':'')+'">'+(b.c(s)?'🏆 ':'🔒 ')+b.t+'</span>'});h+='</div><div class="card"><h2>Stats</h2><div class="row"><div class="stat"><b>'+s.done+'</b><span>jours validés</span></div><div class="stat"><b>'+s.best+'</b><span>meilleure série</span></div><div class="stat"><b>'+s.lvl+'</b><span>niveau</span></div></div></div><div class="card"><button class="alt" onclick="resetAll()">Tout réinitialiser</button></div>';return h}
+function resetAll(){if(confirm('Effacer toute ta progression ?')){localStorage.removeItem('coach_state');location.reload()}}
+function render(){header();const v={today:viewToday,diet:viewDiet,prog:viewProgress,badges:viewBadges}[tab]();$('app').innerHTML=v;const items=[['today','🔥','Aujourd\'hui'],['diet','🍚','Diète'],['prog','📈','Suivi'],['badges','🏆','Badges']];$('nav').innerHTML=items.map(i=>'<a class="'+(tab===i[0]?'on':'')+'" onclick="tab=\''+i[0]+'\';render()">'+i[1]+'<br>'+i[2]+'</a>').join('')}
+render();
+</script>
+</body>
+</html>
